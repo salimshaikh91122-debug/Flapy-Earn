@@ -1,0 +1,704 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Flappy Bird</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            user-select: none;
+            -webkit-tap-highlight-color: transparent;
+        }
+
+        body {
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+            background: linear-gradient(to bottom, #87CEEB 0%, #98D8F0 100%);
+            font-family: 'Courier New', monospace;
+            overflow: hidden;
+            touch-action: manipulation;
+        }
+
+        #gameContainer {
+            position: relative;
+            width: 360px;
+            max-width: 100%;
+        }
+
+        #gameCanvas {
+            display: block;
+            width: 100%;
+            height: 540px;
+            background-color: #70c5ce;
+            border: 2px solid #5ba4ad;
+            border-radius: 4px;
+            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.1);
+        }
+
+        #uiContainer {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            pointer-events: none;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+        }
+
+        #scoreDisplay {
+            margin-top: 20px;
+            font-size: 70px;
+            font-weight: bold;
+            color: white;
+            text-shadow: 2px 2px 4px rgba(0, 0, 0, 0.3);
+            z-index: 10;
+        }
+
+        #gameOverScreen {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background-color: rgba(0, 0, 0, 0.5);
+            display: none;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            pointer-events: all;
+            z-index: 20;
+        }
+
+        #gameOverText {
+            font-size: 48px;
+            font-weight: bold;
+            color: #ffcc00;
+            text-shadow: 3px 3px 6px rgba(0, 0, 0, 0.5);
+            margin-bottom: 20px;
+        }
+
+        #finalScore {
+            font-size: 32px;
+            color: white;
+            margin-bottom: 30px;
+            text-shadow: 2px 2px 4px rgba(0, 0, 0, 0.5);
+        }
+
+        #restartButton {
+            background-color: #ffcc00;
+            color: #333;
+            border: none;
+            padding: 12px 36px;
+            font-size: 22px;
+            font-weight: bold;
+            border-radius: 30px;
+            cursor: pointer;
+            box-shadow: 0 4px 0 #cc9900;
+            transition: all 0.1s;
+            font-family: 'Courier New', monospace;
+            pointer-events: all;
+        }
+
+        #restartButton:hover, #restartButton:active {
+            background-color: #ffd633;
+            transform: translateY(2px);
+            box-shadow: 0 2px 0 #cc9900;
+        }
+
+        #startScreen {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            background-color: rgba(0, 0, 0, 0.5);
+            pointer-events: all;
+            z-index: 15;
+        }
+
+        #gameTitle {
+            font-size: 52px;
+            font-weight: bold;
+            color: #ffcc00;
+            text-shadow: 3px 3px 6px rgba(0, 0, 0, 0.5);
+            margin-bottom: 20px;
+        }
+
+        #tapToStart {
+            font-size: 28px;
+            color: white;
+            margin-bottom: 12px;
+            text-align: center;
+            text-shadow: 2px 2px 4px rgba(0, 0, 0, 0.5);
+            animation: pulse 1.5s infinite;
+            cursor: pointer;
+            padding: 15px 40px;
+            background: linear-gradient(to bottom, #ff3333, #cc0000);
+            border-radius: 40px;
+            transition: all 0.3s;
+            border: 3px solid #ff6666;
+            box-shadow: 0 8px 0 #990000, 0 12px 20px rgba(0, 0, 0, 0.3);
+            font-weight: bold;
+            letter-spacing: 1px;
+        }
+
+        #tapToStart:hover {
+            background: linear-gradient(to bottom, #ff4444, #dd0000);
+            transform: translateY(2px);
+            box-shadow: 0 6px 0 #990000, 0 10px 20px rgba(0, 0, 0, 0.3);
+        }
+
+        #tapToStart:active {
+            transform: translateY(6px);
+            box-shadow: 0 2px 0 #990000, 0 8px 20px rgba(0, 0, 0, 0.3);
+        }
+
+        /* Score History Button */
+        #scoreHistoryButton {
+            background: linear-gradient(to bottom, #4CAF50, #2E7D32);
+            color: white;
+            border: none;
+            padding: 12px 30px;
+            font-size: 20px;
+            font-weight: bold;
+            border-radius: 30px;
+            cursor: pointer;
+            margin-bottom: 12px;
+            box-shadow: 0 6px 0 #1B5E20, 0 10px 20px rgba(0, 0, 0, 0.2);
+            transition: all 0.2s;
+            font-family: 'Courier New', monospace;
+            letter-spacing: 0.5px;
+            width: 250px;
+        }
+
+        #scoreHistoryButton:hover, #scoreHistoryButton:active {
+            background: linear-gradient(to bottom, #45a049, #27632a);
+            transform: translateY(2px);
+            box-shadow: 0 4px 0 #1B5E20, 0 8px 20px rgba(0, 0, 0, 0.2);
+        }
+
+        /* Claim Reward Button */
+        #claimRewardButton {
+            background: linear-gradient(to bottom, #FF9800, #F57C00);
+            color: white;
+            border: none;
+            padding: 12px 30px;
+            font-size: 20px;
+            font-weight: bold;
+            border-radius: 30px;
+            cursor: pointer;
+            margin-bottom: 12px;
+            box-shadow: 0 6px 0 #E65100, 0 10px 20px rgba(0, 0, 0, 0.2);
+            transition: all 0.2s;
+            font-family: 'Courier New', monospace;
+            letter-spacing: 0.5px;
+            width: 250px;
+        }
+
+        #claimRewardButton:hover, #claimRewardButton:active {
+            background: linear-gradient(to bottom, #FFB74D, #FF9800);
+            transform: translateY(2px);
+            box-shadow: 0 4px 0 #E65100, 0 8px 20px rgba(0, 0, 0, 0.2);
+        }
+
+        /* Share Game Button */
+        #shareButton {
+            background: linear-gradient(to bottom, #9C27B0, #7B1FA2);
+            color: white;
+            border: none;
+            padding: 12px 30px;
+            font-size: 20px;
+            font-weight: bold;
+            border-radius: 30px;
+            cursor: pointer;
+            margin-bottom: 20px;
+            box-shadow: 0 6px 0 #6A1B9A, 0 10px 20px rgba(0, 0, 0, 0.2);
+            transition: all 0.2s;
+            font-family: 'Courier New', monospace;
+            letter-spacing: 0.5px;
+            width: 250px;
+        }
+
+        #shareButton:hover, #shareButton:active {
+            background: linear-gradient(to bottom, #AB47BC, #8E24AA);
+            transform: translateY(2px);
+            box-shadow: 0 4px 0 #6A1B9A, 0 8px 20px rgba(0, 0, 0, 0.2);
+        }
+
+        @keyframes pulse {
+            0%, 100% { opacity: 1; transform: scale(1); }
+            50% { opacity: 0.9; transform: scale(1.05); }
+        }
+
+        #instructions {
+            color: white;
+            font-size: 18px;
+            text-align: center;
+            margin-top: 10px;
+            background-color: rgba(0, 0, 0, 0.3);
+            padding: 15px;
+            border-radius: 10px;
+            max-width: 80%;
+            line-height: 1.5;
+            display: none;
+        }
+
+        /* High Scores Screen */
+        #highScoresScreen {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background-color: rgba(0, 0, 0, 0.9);
+            display: none;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            pointer-events: all;
+            z-index: 25;
+        }
+
+        #highScoresTitle {
+            font-size: 40px;
+            font-weight: bold;
+            color: #ffcc00;
+            margin-bottom: 30px;
+            text-shadow: 3px 3px 6px rgba(0, 0, 0, 0.5);
+            text-align: center;
+        }
+
+        #highScoresList {
+            background-color: rgba(255, 255, 255, 0.1);
+            border-radius: 15px;
+            padding: 20px;
+            margin-bottom: 30px;
+            max-height: 300px;
+            overflow-y: auto;
+            width: 80%;
+        }
+
+        .scoreItem {
+            color: white;
+            font-size: 20px;
+            padding: 10px 15px;
+            border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+            display: flex;
+            justify-content: space-between;
+        }
+
+        .scoreItem:last-child {
+            border-bottom: none;
+        }
+
+        .scoreDate {
+            color: #ccc;
+            font-size: 14px;
+        }
+
+        /* Milestone Screen */
+        #milestoneScreen {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background-color: rgba(0, 0, 0, 0.95);
+            display: none;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            pointer-events: all;
+            z-index: 35;
+        }
+
+        #milestoneTitle {
+            font-size: 36px;
+            font-weight: bold;
+            color: #ffcc00;
+            margin-bottom: 20px;
+            text-shadow: 3px 3px 6px rgba(0, 0, 0, 0.5);
+            text-align: center;
+        }
+
+        #milestoneSubtitle {
+            font-size: 18px;
+            color: white;
+            margin-bottom: 25px;
+            text-align: center;
+            max-width: 80%;
+        }
+
+        #milestoneList {
+            background-color: rgba(255, 255, 255, 0.1);
+            border-radius: 15px;
+            padding: 15px;
+            margin-bottom: 25px;
+            max-height: 350px;
+            overflow-y: auto;
+            width: 85%;
+        }
+
+        .milestoneItem {
+            color: white;
+            font-size: 18px;
+            padding: 12px 15px;
+            margin-bottom: 10px;
+            border-radius: 10px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            background-color: rgba(0, 0, 0, 0.3);
+        }
+
+        .milestoneItem.claimed {
+            background-color: rgba(76, 175, 80, 0.3);
+            color: #a5d6a7;
+        }
+
+        .milestoneItem.locked {
+            background-color: rgba(158, 158, 158, 0.3);
+            color: #bdbdbd;
+        }
+
+        .milestoneItem.available {
+            background-color: rgba(255, 152, 0, 0.3);
+            animation: glow 2s infinite;
+        }
+
+        @keyframes glow {
+            0%, 100% { box-shadow: 0 0 5px rgba(255, 152, 0, 0.5); }
+            50% { box-shadow: 0 0 15px rgba(255, 152, 0, 0.8); }
+        }
+
+        .milestoneScore {
+            font-weight: bold;
+            font-size: 22px;
+        }
+
+        .milestoneStatus {
+            font-size: 16px;
+            padding: 5px 12px;
+            border-radius: 20px;
+            font-weight: bold;
+        }
+
+        .status-claimed {
+            background-color: #4CAF50;
+            color: white;
+        }
+
+        .status-available {
+            background-color: #FF9800;
+            color: white;
+            cursor: pointer;
+            transition: all 0.3s;
+        }
+
+        .status-available:hover {
+            background-color: #FFB74D;
+            transform: scale(1.05);
+        }
+
+        .status-locked {
+            background-color: #757575;
+            color: #e0e0e0;
+        }
+
+        /* Home Button */
+        #homeButton, #milestoneHomeButton {
+            background: linear-gradient(to bottom, #2196F3, #0b7dda);
+            color: white;
+            border: none;
+            padding: 12px 36px;
+            font-size: 22px;
+            font-weight: bold;
+            border-radius: 30px;
+            cursor: pointer;
+            box-shadow: 0 6px 0 #0d5ba7, 0 10px 20px rgba(0, 0, 0, 0.2);
+            transition: all 0.1s;
+            font-family: 'Courier New', monospace;
+        }
+
+        #homeButton:hover, #homeButton:active, 
+        #milestoneHomeButton:hover, #milestoneHomeButton:active {
+            background: linear-gradient(to bottom, #1e87e0, #0a6fc1);
+            transform: translateY(2px);
+            box-shadow: 0 4px 0 #0d5ba7, 0 8px 20px rgba(0, 0, 0, 0.2);
+        }
+
+        /* Share Modal */
+        #shareModal {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background-color: rgba(0, 0, 0, 0.95);
+            display: none;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            pointer-events: all;
+            z-index: 40;
+        }
+
+        #shareModalTitle {
+            font-size: 36px;
+            font-weight: bold;
+            color: #ffcc00;
+            margin-bottom: 20px;
+            text-shadow: 3px 3px 6px rgba(0, 0, 0, 0.5);
+            text-align: center;
+        }
+
+        #shareModalSubtitle {
+            font-size: 18px;
+            color: white;
+            margin-bottom: 25px;
+            text-align: center;
+            max-width: 80%;
+        }
+
+        #referralLinkBox {
+            background-color: rgba(255, 255, 255, 0.1);
+            border-radius: 15px;
+            padding: 20px;
+            margin-bottom: 25px;
+            width: 80%;
+            text-align: center;
+        }
+
+        #referralLink {
+            color: white;
+            font-size: 16px;
+            word-break: break-all;
+            margin-bottom: 15px;
+            padding: 10px;
+            background-color: rgba(0, 0, 0, 0.3);
+            border-radius: 10px;
+            cursor: pointer;
+            transition: all 0.3s;
+            border: 1px solid transparent;
+        }
+
+        #referralLink:hover {
+            border: 1px solid #ffcc00;
+            background-color: rgba(0, 0, 0, 0.5);
+        }
+
+        #copyButton {
+            background: linear-gradient(to bottom, #4CAF50, #2E7D32);
+            color: white;
+            border: none;
+            padding: 12px 30px;
+            font-size: 18px;
+            font-weight: bold;
+            border-radius: 25px;
+            cursor: pointer;
+            box-shadow: 0 4px 0 #1B5E20;
+            transition: all 0.2s;
+            font-family: 'Courier New', monospace;
+            margin-bottom: 15px;
+            width: 100%;
+        }
+
+        #copyButton:hover {
+            background: linear-gradient(to bottom, #45a049, #27632a);
+            transform: translateY(2px);
+            box-shadow: 0 2px 0 #1B5E20;
+        }
+
+        #shareCloseButton {
+            background: linear-gradient(to bottom, #2196F3, #0b7dda);
+            color: white;
+            border: none;
+            padding: 12px 36px;
+            font-size: 22px;
+            font-weight: bold;
+            border-radius: 30px;
+            cursor: pointer;
+            box-shadow: 0 6px 0 #0d5ba7;
+            transition: all 0.1s;
+            font-family: 'Courier New', monospace;
+        }
+
+        #shareCloseButton:hover {
+            background: linear-gradient(to bottom, #1e87e0, #0a6fc1);
+            transform: translateY(2px);
+            box-shadow: 0 4px 0 #0d5ba7;
+        }
+
+        /* NEW: Hidden textarea for copy fallback */
+        #copyTempInput {
+            position: absolute;
+            left: -9999px;
+            opacity: 0;
+            pointer-events: none;
+        }
+
+        .ground {
+            position: absolute;
+            bottom: 0;
+            left: 0;
+            width: 100%;
+            height: 60px;
+            background-color: #deb887;
+            background-image: linear-gradient(to bottom, #e6c9a3 0%, #c9a87a 100%);
+            border-top: 3px solid #a67c52;
+            z-index: 5;
+        }
+
+        .ground-pattern {
+            position: absolute;
+            bottom: 60px;
+            left: 0;
+            width: 100%;
+            height: 10px;
+            background: repeating-linear-gradient(
+                90deg,
+                transparent,
+                transparent 15px,
+                rgba(0, 0, 0, 0.1) 15px,
+                rgba(0, 0, 0, 0.1) 30px
+            );
+        }
+
+        #bestScore {
+            position: absolute;
+            top: 10px;
+            right: 10px;
+            color: white;
+            font-size: 18px;
+            text-shadow: 1px 1px 3px rgba(0, 0, 0, 0.5);
+            background-color: rgba(0, 0, 0, 0.3);
+            padding: 5px 10px;
+            border-radius: 10px;
+            z-index: 10;
+        }
+
+        /* Ad Loading Screen */
+        #adLoadingScreen {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background-color: rgba(0, 0, 0, 0.95);
+            display: none;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            pointer-events: all;
+            z-index: 30;
+        }
+
+        #adLoadingText {
+            font-size: 28px;
+            color: #ffcc00;
+            margin-bottom: 15px;
+            text-align: center;
+        }
+
+        #adTimer {
+            font-size: 48px;
+            font-weight: bold;
+            color: #4CAF50;
+            margin-bottom: 20px;
+            text-shadow: 2px 2px 4px rgba(0, 0, 0, 0.5);
+        }
+
+        #adLoadingMessage {
+            font-size: 16px;
+            color: white;
+            text-align: center;
+            margin-bottom: 25px;
+            max-width: 80%;
+        }
+
+        #adContinueButton {
+            background-color: #4CAF50;
+            color: white;
+            border: none;
+            padding: 12px 30px;
+            font-size: 18px;
+            font-weight: bold;
+            border-radius: 25px;
+            cursor: pointer;
+            font-family: 'Courier New', monospace;
+            transition: all 0.3s;
+            margin-top: 10px;
+        }
+
+        #adContinueButton:hover:not(:disabled) {
+            background-color: #45a049;
+            transform: scale(1.05);
+        }
+
+        #adContinueButton:disabled {
+            background-color: #666;
+            cursor: not-allowed;
+            opacity: 0.7;
+        }
+
+        .skip-info {
+            color: #ffcc00;
+            font-size: 14px;
+            margin-top: 10px;
+            text-align: center;
+        }
+
+        .progress-bar {
+            width: 80%;
+            height: 10px;
+            background-color: rgba(255, 255, 255, 0.2);
+            border-radius: 5px;
+            margin-bottom: 20px;
+            overflow: hidden;
+        }
+
+        .progress {
+            height: 100%;
+            background: linear-gradient(to right, #4CAF50, #8BC34A);
+            width: 0%;
+            transition: width 0.3s;
+        }
+
+        #adDirectLink {
+            color: #4CAF50;
+            text-decoration: underline;
+            margin-top: 15px;
+            font-size: 14px;
+            cursor: pointer;
+        }
+
+        #adDirectLink:hover {
+            color: #8BC34A;
+        }
+    </style>
+</head>
+<body>
+    <div id="gameContainer">
+        <canvas id="gameCanvas" width="360" height="540"></canvas>
+        <div id="uiContainer">
+            <div id="scoreDisplay">0</div>
+            <div id="bestScore">Best: 0</div>
+            <div class="ground-pattern"></div>
+            <div class="ground"></div>
+        </div>
+        
+        <div id="startScreen">
+            <div id="gameTitle">FLAPPY BIRD</div>
+            <div id="tapToStart">TAP TO START</div>
+            <button id="scoreHistoryButton">S
